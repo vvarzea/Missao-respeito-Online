@@ -1,0 +1,1338 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Missão: Respeito Online — Jogo sobre Ciberbullying</title>
+
+  <style>
+    :root{
+      --bg1:#06152a;
+      --bg2:#0b2a4a;
+      --bg3:#ff7a1a;
+
+      --line: rgba(255,255,255,.14);
+      --ink:#f6f7ff;
+      --muted:#c7d2fe;
+
+      --cyan:#38bdf8;
+      --yellow:#fbbf24;
+      --pink:#fb7185;
+      --green:#34d399;
+      --violet:#a78bfa;
+
+      --shadow: 0 26px 70px rgba(0,0,0,.45);
+      --radius: 24px;
+
+      --glass: rgba(255,255,255,.06);
+      --glass2: rgba(0,0,0,.18);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--ink);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+      background:
+        radial-gradient(1100px at 18% 12%, rgba(56,189,248,.28), transparent 58%),
+        radial-gradient(900px at 86% 10%, rgba(255,122,26,.30), transparent 58%),
+        radial-gradient(900px at 70% 92%, rgba(167,139,250,.16), transparent 60%),
+        linear-gradient(135deg, var(--bg1), var(--bg2) 52%, #5a2100 125%);
+      overflow-x:hidden;
+    }
+
+    /* Partículas suaves */
+    .bgFX{
+      position:fixed; inset:0; pointer-events:none; opacity:.55;
+      background-image:
+        radial-gradient(circle at 12% 28%, rgba(56,189,248,.25) 0 2px, transparent 3px),
+        radial-gradient(circle at 34% 74%, rgba(251,191,36,.18) 0 2px, transparent 3px),
+        radial-gradient(circle at 62% 22%, rgba(167,139,250,.18) 0 2px, transparent 3px),
+        radial-gradient(circle at 78% 66%, rgba(251,113,133,.16) 0 2px, transparent 3px),
+        radial-gradient(circle at 90% 40%, rgba(52,211,153,.14) 0 2px, transparent 3px);
+      filter: blur(.1px);
+      animation: drift 10s ease-in-out infinite;
+    }
+    @keyframes drift{
+      0%,100%{ transform: translateY(0); }
+      50%{ transform: translateY(-10px); }
+    }
+
+    .app{
+      width:min(1080px, 100%);
+      border:1px solid var(--line);
+      border-radius: calc(var(--radius) + 10px);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+      backdrop-filter: blur(10px);
+    }
+
+    header{
+      padding:14px 18px;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      background: rgba(255,255,255,.03);
+    }
+    .titleWrap{display:flex;flex-direction:column;gap:2px}
+    h1{margin:0;font-size:18px;letter-spacing:.2px}
+    .sub{margin:0;font-size:12.5px;color:var(--muted)}
+    .teacher{
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.05);
+      font-size:12.5px;
+      white-space:nowrap;
+    }
+
+    .main{padding:18px;display:grid;gap:14px}
+
+    .heroCard{
+      border-radius: var(--radius);
+      border:1px solid var(--line);
+      background: linear-gradient(135deg, rgba(56,189,248,.12), rgba(255,122,26,.10), rgba(167,139,250,.08));
+      padding:16px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .heroRow{
+      display:grid;
+      grid-template-columns: 420px 1fr;
+      gap:14px;
+      align-items:center;
+    }
+    @media (max-width: 920px){ .heroRow{grid-template-columns:1fr} }
+
+    .badgeBar{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-end;
+    }
+    .pill{
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      padding:8px 10px;
+      font-size:12.5px;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      user-select:none;
+    }
+    .dot{width:8px;height:8px;border-radius:50%}
+    .dot.c{background:var(--cyan)}
+    .dot.y{background:var(--yellow)}
+    .dot.p{background:var(--pink)}
+    .dot.g{background:var(--green)}
+    .pill b{font-variant-numeric: tabular-nums}
+
+    .progress{
+      width:240px;
+      height:10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.06);
+      overflow:hidden;
+    }
+    .progress > div{
+      width:0%;
+      height:100%;
+      background: linear-gradient(90deg, var(--cyan), var(--yellow), var(--bg3));
+      transition: width .35s ease;
+    }
+
+    /* Energia do jogador (só estético, mas ajuda ao “game feel”) */
+    .energy{
+      width:180px;
+      height:10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.06);
+      overflow:hidden;
+    }
+    .energy > div{
+      width:100%;
+      height:100%;
+      background: linear-gradient(90deg, var(--green), var(--yellow), var(--pink));
+      transition: width .35s ease;
+    }
+
+    /* Robô */
+    .robotWrap{display:flex;align-items:center;justify-content:center;padding:6px}
+    .robot{
+      width:min(380px, 100%);
+      filter: drop-shadow(0 0 18px rgba(125,211,252,.55));
+      user-select:none;
+      transform-origin: 50% 65%;
+      animation: float 3.2s ease-in-out infinite;
+    }
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    .vb-eyelid{ transform-origin: 60px 38px; animation: vbBlink 5s ease-in-out infinite; }
+    #vb-arm{ transform-origin: 92px 70px; animation: waveVB 1.2s ease-in-out infinite; }
+    @keyframes vbBlink{ 0%,92%,100%{transform:scaleY(0)} 95%{transform:scaleY(1)} }
+    @keyframes waveVB{ 0%{transform:rotate(0)} 25%{transform:rotate(-18deg)} 50%{transform:rotate(0)} 75%{transform:rotate(-18deg)} 100%{transform:rotate(0)} }
+
+    .robot.dance{ animation: dance .9s ease-in-out 1; }
+    @keyframes dance{
+      0%   { transform: translateY(0) rotate(0deg) scale(1); }
+      18%  { transform: translateY(-10px) rotate(-4deg) scale(1.03); }
+      36%  { transform: translateY(0) rotate(4deg) scale(1.03); }
+      54%  { transform: translateY(-8px) rotate(-3deg) scale(1.03); }
+      72%  { transform: translateY(0) rotate(3deg) scale(1.02); }
+      100% { transform: translateY(0) rotate(0deg) scale(1); }
+    }
+
+    .mission{
+      border-radius: var(--radius);
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.18);
+      padding:14px;
+    }
+    .missionTop{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .missionTop h2{margin:0;font-size:16px;letter-spacing:.2px}
+    .tag{
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      color:var(--muted);
+      font-size:12px;
+      white-space:nowrap;
+    }
+    .missionText{margin-top:10px;color:var(--muted);font-size:13.5px;line-height:1.45}
+
+    .gameCard{
+      border-radius: var(--radius);
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.18);
+      padding:16px;
+    }
+
+    .chat{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+    .bubble{
+      max-width: 92%;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.05);
+      padding:10px 12px;
+      font-size:14px;
+      line-height:1.35;
+      position:relative;
+    }
+    .bubble.me{align-self:flex-end;background: rgba(56,189,248,.12);border-color: rgba(56,189,248,.22)}
+    .bubble.bad{background: rgba(251,113,133,.12);border-color: rgba(251,113,133,.22)}
+    .who{display:block;font-size:11px;opacity:.85;margin-bottom:4px;color:var(--muted)}
+
+    .question{
+      margin-top:14px;
+      padding:12px;
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.04);
+    }
+    .question b{display:block;margin-bottom:6px}
+
+    .choices{margin-top:10px;display:grid;gap:10px}
+    .choice{
+      width:100%;
+      text-align:left;
+      padding:12px;
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      color:var(--ink);
+      font-size:14px;
+      cursor:pointer;
+      transition: transform .06s ease, background .14s ease, border-color .14s ease;
+    }
+    .choice:hover{ background: rgba(255,255,255,.10); }
+    .choice:active{ transform: scale(.99); }
+    .choice[disabled]{ opacity:.55; cursor:not-allowed; }
+    .choice small{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+
+    .feedback{
+      margin-top:12px;
+      display:none;
+      gap:10px;
+      align-items:flex-start;
+      padding:12px;
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.04);
+    }
+    .feedback.show{display:flex}
+    .fbIcon{font-size:24px; width:34px; text-align:center; user-select:none}
+    .fbText{font-size:13.5px; line-height:1.4}
+    .bar{
+      height:10px;
+      border-radius:999px;
+      margin-top:8px;
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.06);
+      overflow:hidden;
+    }
+    .fill{
+      width:0%;
+      height:100%;
+      background: linear-gradient(90deg, var(--cyan), var(--yellow), var(--pink));
+      transition: width .35s ease;
+    }
+
+    .actions{
+      margin-top:12px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .btn{
+      padding:10px 12px;
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      color:var(--ink);
+      font-size:13px;
+      cursor:pointer;
+      transition: background .14s ease, transform .06s ease;
+      user-select:none;
+    }
+    .btn:hover{ background: rgba(255,255,255,.10); }
+    .btn:active{ transform: scale(.99); }
+    .btn.primary{ border-color: rgba(56,189,248,.32); background: rgba(56,189,248,.12); }
+    .btn.primary:hover{ background: rgba(56,189,248,.16); }
+    .btn.warn{ border-color: rgba(251,191,36,.32); background: rgba(251,191,36,.12); }
+    .btn.warn:hover{ background: rgba(251,191,36,.16); }
+    .btn.danger{ border-color: rgba(251,113,133,.30); background: rgba(251,113,133,.10); }
+    .btn.danger:hover{ background: rgba(251,113,133,.14); }
+
+    footer{
+      padding:12px 18px;
+      border-top:1px solid var(--line);
+      background: rgba(255,255,255,.02);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .kbd{
+      padding:2px 8px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      color:var(--ink);
+      user-select:none;
+      margin-left:6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Modal genérica */
+    .modal{position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; background: rgba(0,0,0,.56); z-index:50;}
+    .modal.show{display:flex}
+    .modalBox{
+      width:min(820px,100%);
+      border-radius: 26px;
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(10,18,32,.94);
+      box-shadow: var(--shadow);
+      padding:14px;
+    }
+    .modalTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .modalTop h3{margin:0;font-size:16px}
+    .modalBox p{margin:8px 0 0;color:var(--muted);font-size:13.5px;line-height:1.45}
+
+    .grid2{margin-top:12px;display:grid;gap:10px;grid-template-columns:1fr 1fr;}
+    @media (max-width: 720px){ .grid2{grid-template-columns:1fr} }
+    .stat{border-radius:18px;border:1px solid rgba(255,255,255,.16);background: rgba(255,255,255,.04);padding:12px}
+    .stat b{display:block;font-size:20px;margin-bottom:2px}
+    .stat span{color:var(--muted);font-size:12px}
+
+    /* Ecrã inicial (escolha do ciclo) */
+    .cycleRow{margin-top:12px;display:grid;gap:10px;grid-template-columns:1fr 1fr 1fr;}
+    @media (max-width: 760px){ .cycleRow{grid-template-columns:1fr} }
+    .cycleBtn{
+      text-align:left;
+      border-radius:18px;
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.06);
+      padding:12px;
+      cursor:pointer;
+      transition: transform .06s ease, background .14s ease;
+      color:var(--ink);
+    }
+    .cycleBtn:hover{ background: rgba(255,255,255,.10); }
+    .cycleBtn:active{ transform: scale(.99); }
+    .cycleBtn b{display:block;font-size:14px;margin-bottom:4px}
+    .cycleBtn span{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+
+    /* Confettis */
+    .confetti{position:fixed; inset:0; pointer-events:none; overflow:hidden; display:none; z-index:60;}
+    .confetti.show{display:block}
+    .piece{position:absolute; top:-20px; width:10px;height:14px; border-radius:3px; opacity:.9; animation: fall 1.25s linear forwards;}
+    @keyframes fall{to{transform: translateY(110vh) rotate(520deg); opacity: 1;}}
+
+    button:focus-visible, .cycleBtn:focus-visible{
+      outline: 3px solid rgba(56,189,248,.45);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bgFX" aria-hidden="true"></div>
+
+  <div class="app">
+    <header>
+      <div class="titleWrap">
+        <h1>Missão: Respeito Online</h1>
+        <p class="sub" id="subtitle">Escolhe um ciclo para começar</p>
+      </div>
+      <div class="teacher">👩‍🏫 Professora: <b>Vanda Várzea</b></div>
+    </header>
+
+    <section class="main">
+      <div class="heroCard">
+        <div class="heroRow">
+          <div class="robotWrap" aria-label="VanBerto’s">
+            <svg id="robotSvg" class="robot" viewBox="0 0 120 120" role="img" aria-label="Robô VanBerto’s">
+              <defs>
+                <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#e5f2ff"/>
+                  <stop offset="100%" stop-color="#bfdbfe"/>
+                </linearGradient>
+                <linearGradient id="visorGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#22d3ee"/>
+                  <stop offset="100%" stop-color="#38bdf8"/>
+                </linearGradient>
+              </defs>
+
+              <circle cx="60" cy="60" r="50" fill="rgba(147,197,253,0.30)"/>
+              <rect x="28" y="50" width="64" height="46" rx="18" fill="url(#bodyGrad)"/>
+              <circle cx="60" cy="72" r="10" fill="#9ca3af"/>
+
+              <rect x="32" y="18" width="56" height="38" rx="18" fill="url(#bodyGrad)"/>
+              <rect x="38" y="26" width="44" height="24" rx="12" fill="url(#visorGrad)"/>
+              <rect class="vb-eyelid" x="38" y="26" width="44" height="24" rx="12"
+                    fill="#e5f2ff" opacity="0.9"/>
+
+              <circle cx="49" cy="38" r="3.5" fill="#0f172a"/>
+              <circle cx="71" cy="38" r="3.5" fill="#0f172a"/>
+
+              <line x1="60" y1="18" x2="60" y2="10" stroke="#38bdf8" stroke-width="3"/>
+              <circle cx="60" cy="9" r="4" fill="#38bdf8"/>
+
+              <rect x="18" y="56" width="8" height="28" rx="4" fill="#e5e7eb"/>
+              <rect id="vb-arm" x="94" y="56" width="8" height="28" rx="4" fill="#e5e7eb"/>
+
+              <rect x="34" y="96" width="16" height="10" rx="3" fill="#1f2937"/>
+              <rect x="70" y="96" width="16" height="10" rx="3" fill="#1f2937"/>
+            </svg>
+          </div>
+
+          <div class="mission">
+            <div class="missionTop">
+              <h2 id="levelTitle">Preparar missão</h2>
+              <div class="badgeBar">
+                <span class="tag" id="cycleTag">Ciclo: —</span>
+                <span class="tag" id="levelTag">Nível —</span>
+
+                <div class="progress" title="Progresso">
+                  <div id="progressFill"></div>
+                </div>
+
+                <div class="energy" title="Energia (streak)">
+                  <div id="energyFill"></div>
+                </div>
+
+                <div class="pill"><span class="dot c"></span> Respeito: <b id="sGood">0</b></div>
+                <div class="pill"><span class="dot y"></span> Ajuda: <b id="sHelp">0</b></div>
+                <div class="pill"><span class="dot p"></span> Risco: <b id="sRisk">0</b></div>
+                <div class="pill"><span class="dot g"></span> Streak: <b id="sStreak">0</b></div>
+              </div>
+            </div>
+            <div class="missionText" id="missionText">Escolhe o ciclo para começar. Depois, decide bem em situações online.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="gameCard">
+        <div class="chat" id="chat"></div>
+
+        <div class="question">
+          <b id="questionText">Pergunta</b>
+          <div class="choices" id="choices"></div>
+        </div>
+
+        <div class="feedback" id="feedback" aria-live="polite">
+          <div class="fbIcon" id="fbIcon">🙂</div>
+          <div class="fbText">
+            <div id="fbText"><b>Feedback</b></div>
+            <div class="bar"><div class="fill" id="fbFill"></div></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="nextBtn" disabled>Próxima pergunta</button>
+          <button class="btn warn" id="hintBtn" disabled>Dica</button>
+          <button class="btn" id="soundBtn">Som: <span id="soundState">Ligado</span></button>
+          <button class="btn" id="cycleBtn">Mudar ciclo</button>
+          <button class="btn danger" id="resetBtn" disabled>Recomeçar</button>
+          <button class="btn" id="resultsBtn" disabled>Resultados</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        Atalhos:
+        <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> escolher
+        <span class="kbd">N</span> próxima
+        <span class="kbd">Esc</span> fechar
+      </div>
+      <div><b>Mensagem final:</b> Na internet, escolhe sempre o respeito.</div>
+    </footer>
+  </div>
+
+  <!-- Modal: Escolher ciclo -->
+  <div class="modal show" id="cycleModal" aria-hidden="false">
+    <div class="modalBox" role="dialog" aria-modal="true" aria-label="Escolher ciclo">
+      <div class="modalTop">
+        <h3>Escolhe o ciclo</h3>
+        <button class="btn" id="closeCycleModalBtn">Fechar</button>
+      </div>
+      <p>O jogo adapta a linguagem e as situações ao ciclo. Podes mudar quando quiseres.</p>
+
+      <div class="cycleRow" role="group" aria-label="Opções de ciclo">
+        <button class="cycleBtn" data-cycle="1">
+          <b>1.º ciclo</b>
+          <span>Frases simples, exemplos do dia a dia e escolhas muito claras.</span>
+        </button>
+        <button class="cycleBtn" data-cycle="2">
+          <b>2.º ciclo</b>
+          <span>Conversas de grupo, comentários ofensivos, privacidade e denunciar.</span>
+        </button>
+        <button class="cycleBtn" data-cycle="3">
+          <b>3.º ciclo</b>
+          <span>Pressão de grupo, partilhas sem consentimento e decisões mais complexas.</span>
+        </button>
+      </div>
+
+      <div class="actions" style="justify-content:flex-end">
+        <button class="btn primary" id="startBtn">Começar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Resultados -->
+  <div class="modal" id="resultsModal" aria-hidden="true">
+    <div class="modalBox" role="dialog" aria-modal="true" aria-label="Resultados">
+      <div class="modalTop">
+        <h3>Resultados da Missão</h3>
+        <button class="btn" id="closeResultsBtn">Fechar</button>
+      </div>
+      <p>Objetivo: aumentar <b>Respeito</b> e <b>Ajuda</b> e reduzir <b>Risco</b>.</p>
+
+      <div class="grid2">
+        <div class="stat"><b id="mGood">0</b><span>Respeito</span></div>
+        <div class="stat"><b id="mHelp">0</b><span>Ajuda</span></div>
+        <div class="stat"><b id="mRisk">0</b><span>Risco</span></div>
+        <div class="stat"><b id="mBadge">🛡️</b><span>Distintivo</span></div>
+      </div>
+
+      <div class="actions" style="justify-content:flex-end">
+        <button class="btn primary" id="playAgainBtn">Jogar outra vez</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+  <script>
+    // ============================================================
+    // Sons "retro chiptune" — suaves
+    // ============================================================
+    let soundOn = true;
+    let audioCtx = null;
+
+    function ensureAudio(){
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume().catch(()=>{});
+    }
+
+    function playTone(freq, t, dur, type="square", vol=0.06){
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
+
+    function sfxGood(){
+      if(!soundOn) return;
+      try{
+        ensureAudio();
+        const t = audioCtx.currentTime;
+        playTone(523.25, t+0.00, 0.08, "square", 0.050);
+        playTone(659.25, t+0.09, 0.08, "square", 0.050);
+        playTone(783.99, t+0.18, 0.10, "square", 0.055);
+        playTone(1046.5, t+0.30, 0.12, "triangle", 0.045);
+      }catch(e){}
+    }
+
+    function sfxBad(){
+      if(!soundOn) return;
+      try{
+        ensureAudio();
+        const t = audioCtx.currentTime;
+        playTone(220, t+0.00, 0.08, "sawtooth", 0.045);
+        playTone(185, t+0.08, 0.10, "sawtooth", 0.045);
+        playTone(155, t+0.18, 0.12, "square", 0.040);
+      }catch(e){}
+    }
+
+    function sfxClick(){
+      if(!soundOn) return;
+      try{
+        ensureAudio();
+        const t = audioCtx.currentTime;
+        playTone(880, t, 0.03, "square", 0.028);
+      }catch(e){}
+    }
+
+    // ============================================================
+    // Utilitários
+    // ============================================================
+    function shuffle(arr){
+      for(let i=arr.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [arr[i],arr[j]] = [arr[j],arr[i]];
+      }
+      return arr;
+    }
+
+    const clamp = (n,a,b)=> Math.max(a, Math.min(b, n));
+    const esc = (s)=> String(s)
+      .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+
+    // ============================================================
+    // Missões por ciclo (1, 2, 3)
+    // ============================================================
+
+    // 1.º ciclo — simples e direto
+    const missionsC1 = [
+      {
+        title:"Nível 1: Falar com respeito",
+        missionText:"🌟 Online, usamos palavras bonitas e respeitamos os outros.",
+        chat:[
+          {who:"Colega", type:"them", text:"És mesmo parvo."},
+          {who:"Tu", type:"me", text:"Eu fiquei triste."}
+        ],
+        question:"O que deves fazer?",
+        choices:[
+          {t:"Dizer: “Pára, isso magoa” e pedir ajuda a um adulto.", note:"Respeito e ajuda.",
+           delta:{good:2, help:2, risk:0}, fb:{icon:"🤝", tone:"good", text:"Muito bem! Falaste com calma e pediste ajuda."}},
+          {t:"Responder com outro insulto.", note:"Piora a situação.",
+           delta:{good:-1, help:0, risk:3}, fb:{icon:"🔥", tone:"bad", text:"Isso pode piorar. É melhor manter a calma."}},
+          {t:"Ficar em silêncio e guardar tudo sozinho.", note:"Fica mais difícil.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"😕", tone:"bad", text:"Entende-se, mas falar com um adulto ajuda muito."}}
+        ],
+        hint:"Se magoa, não é brincadeira. Pede ajuda."
+      },
+      {
+        title:"Nível 2: Mensagem estranha",
+        missionText:"🧠 Se algo te deixa desconfortável, pede ajuda.",
+        chat:[
+          {who:"Desconhecido", type:"bad", text:"Envia-me uma foto tua."},
+          {who:"Tu", type:"me", text:"Quem és tu?"}
+        ],
+        question:"Qual é a escolha mais segura?",
+        choices:[
+          {t:"Não responder, bloquear e mostrar a um adulto.", note:"Segurança primeiro.",
+           delta:{good:2, help:2, risk:0}, fb:{icon:"🛡️", tone:"good", text:"Certo! Não fales com desconhecidos e pede ajuda."}},
+          {t:"Enviar a foto para acabar com o assunto.", note:"Não é seguro.",
+           delta:{good:0, help:0, risk:3}, fb:{icon:"⚠️", tone:"bad", text:"Cuidado. Nunca envies fotos a desconhecidos."}},
+          {t:"Contar aos amigos e fazer troça.", note:"Espalha o problema.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"📢", tone:"bad", text:"Melhor é falar com um adulto e bloquear."}}
+        ],
+        hint:"Desconhecido online = não responder e pedir ajuda."
+      },
+      {
+        title:"Nível 3: Foto do colega",
+        missionText:"📸 Para publicar uma foto, precisamos de autorização.",
+        chat:[
+          {who:"Amigo", type:"them", text:"Vou publicar a foto do colega sem perguntar."},
+          {who:"Tu", type:"me", text:"Hmm…"}
+        ],
+        question:"O que é melhor dizer?",
+        choices:[
+          {t:"“Pergunta primeiro. Se ele não quiser, não publiques.”", note:"Respeito.",
+           delta:{good:2, help:1, risk:0}, fb:{icon:"✅", tone:"good", text:"Boa! Respeitar a privacidade é essencial."}},
+          {t:"“Publica já, é só uma brincadeira.”", note:"Pode magoar.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"😬", tone:"bad", text:"Mesmo sendo brincadeira, pode magoar e expor."}},
+          {t:"“Publica e marca toda a turma.”", note:"Espalha muito.",
+           delta:{good:-1, help:0, risk:3}, fb:{icon:"⛔", tone:"bad", text:"Isso espalha a exposição. Melhor é pedir autorização."}}
+        ],
+        hint:"Antes de publicar: perguntar e respeitar."
+      },
+      {
+        title:"Nível 4: Grupo a gozar",
+        missionText:"👀 Quem vê também pode ajudar.",
+        chat:[
+          {who:"Grupo", type:"bad", text:"Olha ali a vergonha 😂"},
+          {who:"Tu", type:"me", text:"Isto não é justo…"}
+        ],
+        question:"O que podes fazer?",
+        choices:[
+          {t:"Apoiar a pessoa em privado e chamar um adulto.", note:"Ajuda real.",
+           delta:{good:2, help:2, risk:0}, fb:{icon:"🤝", tone:"good", text:"Excelente! Apoiar e pedir ajuda é coragem."}},
+          {t:"Rir para não ficares de fora.", note:"Alimenta o bullying.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"😶", tone:"bad", text:"Rir dá força a quem magoa. Melhor é ajudar."}},
+          {t:"Partilhar noutro grupo.", note:"Piora muito.",
+           delta:{good:-1, help:0, risk:3}, fb:{icon:"📢", tone:"bad", text:"Partilhar espalha a humilhação. Nunca faças isso."}}
+        ],
+        hint:"Ajudar pode ser: apoiar e chamar um adulto."
+      },
+      {
+        title:"Nível 5: Final feliz",
+        missionText:"🌈 Um grupo seguro faz diferença.",
+        chat:[
+          {who:"Tu", type:"me", text:"Hoje vou usar palavras amigas."},
+          {who:"Colega", type:"them", text:"Obrigado por me defenderes."}
+        ],
+        question:"Qual é a melhor regra para levar contigo?",
+        choices:[
+          {t:"“Se magoa, eu paro e peço ajuda.”", note:"Regra de ouro.",
+           delta:{good:2, help:2, risk:0}, fb:{icon:"🌟", tone:"good", text:"Perfeito! Respeito e ajuda sempre."}},
+          {t:"“Online vale tudo.”", note:"Não é verdade.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"⚠️", tone:"bad", text:"Online tem impacto real. Vale a regra do respeito."}},
+          {t:"“Defendo-me com insultos.”", note:"Piora.",
+           delta:{good:-1, help:0, risk:3}, fb:{icon:"🔥", tone:"bad", text:"Insultar aumenta o conflito. Melhor é pedir ajuda e denunciar."}}
+        ],
+        hint:"A regra do respeito funciona sempre."
+      }
+    ];
+
+    // 2.º ciclo — (baseado no teu original, com pequenas melhorias)
+    const missionsC2 = [
+      {
+        title:"Capítulo 1: Antes de publicar",
+        missionText:"🎯 Pensa antes de publicar: privacidade, respeito e consequências.",
+        chat:[
+          {who:"Tomás", type:"me", text:"Vou publicar esta foto no grupo da turma."},
+          {who:"Grupo", type:"them", text:"📸 Foto enviada para toda a turma."}
+        ],
+        question:"O que é mais seguro fazer antes de publicar?",
+        choices:[
+          {t:"Ver se a foto mostra nomes, localização ou alguém que não autorizou e, se for preciso, não publicar.", note:"Privacidade e respeito.",
+           delta:{good:2, help:1, risk:0}, fb:{icon:"🛡️", tone:"good", text:"Boa! Pensar antes de publicar evita exposição e conflitos."}},
+          {t:"Publicar já. Se alguém se chatear, é problema deles.", note:"Pode virar bullying.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"⚠️", tone:"bad", text:"Cuidado. O online espalha rápido e pode magoar pessoas."}},
+          {t:"Publicar e responder com insultos se criticarem.", note:"Escala o conflito.",
+           delta:{good:-1, help:0, risk:3}, fb:{icon:"🔥", tone:"bad", text:"Responder a quente costuma piorar. Mantém calma e pede ajuda."}}
+        ],
+        hint:"Pergunta-te: “Eu gostaria que publicassem isto sobre mim?”"
+      },
+      {
+        title:"Capítulo 2: Comentários ofensivos",
+        missionText:"🚫 Não alimentes o ataque. Protege-te e usa as ferramentas.",
+        chat:[
+          {who:"Colega", type:"bad", text:"Que vergonha…"},
+          {who:"Colega", type:"bad", text:"És ridículo!"},
+          {who:"Colega", type:"bad", text:"Apaga isso já!"}
+        ],
+        question:"Qual deve ser o primeiro passo?",
+        choices:[
+          {t:"Guardar provas (prints) e não responder. Depois bloquear e denunciar.", note:"Proteção inteligente.",
+           delta:{good:2, help:1, risk:0}, fb:{icon:"📸", tone:"good", text:"Excelente. Provas e bloquear e denunciar ajudam a parar."}},
+          {t:"Apagar tudo e não contar a ninguém.", note:"Pode continuar.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"😕", tone:"bad", text:"Entende-se, mas sozinho é mais difícil. Fala com um adulto."}},
+          {t:"Responder com ataques para “dar o troco”.", note:"Aumenta o problema.",
+           delta:{good:-1, help:0, risk:3}, fb:{icon:"⛔", tone:"bad", text:"Isso alimenta o bullying. Melhor é proteger-te e pedir ajuda."}}
+        ],
+        hint:"Guarda provas antes de apagar ou bloquear."
+      },
+      {
+        title:"Capítulo 3: Quem assiste também decide",
+        missionText:"👀 Quem assiste pode ajudar a parar. Ser ‘espectador’ não é neutro.",
+        chat:[
+          {who:"Inês", type:"them", text:"Isto está a passar dos limites…"},
+          {who:"Colega", type:"bad", text:"Continuem! 😂"},
+          {who:"Tomás", type:"me", text:"Parem, por favor…"}
+        ],
+        question:"O que alguém que assiste pode fazer?",
+        choices:[
+          {t:"Apoiar em privado, denunciar e chamar um adulto/DT.", note:"Ajuda real.",
+           delta:{good:2, help:2, risk:0}, fb:{icon:"🤝", tone:"good", text:"Perfeito. Apoio e denúncia e adulto = segurança."}},
+          {t:"Ficar calado para não se meter.", note:"O silêncio reforça.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"😶", tone:"bad", text:"Ficar calado pode dar força ao agressor. Ajudar é coragem."}},
+          {t:"Partilhar noutro grupo para ‘mostrar’.", note:"Espalha o dano.",
+           delta:{good:-1, help:0, risk:3}, fb:{icon:"📢", tone:"bad", text:"Isso aumenta a humilhação. Nunca partilhes conteúdo ofensivo."}}
+        ],
+        hint:"Uma mensagem amiga pode mudar o dia de alguém."
+      },
+      {
+        title:"Capítulo 4: Ferramentas da app",
+        missionText:"🔒 Bloquear, denunciar e privacidade: usa o que a tecnologia te dá.",
+        chat:[
+          {who:"Tomás", type:"me", text:"Estão a enviar mensagens outra vez…"},
+          {who:"Grupo", type:"them", text:"📱 Notificações a aparecer."}
+        ],
+        question:"Que conjunto de ações é o mais seguro?",
+        choices:[
+          {t:"Bloquear, denunciar e ajustar privacidade (conta privada, quem pode comentar).", note:"Segurança digital.",
+           delta:{good:2, help:1, risk:0}, fb:{icon:"🔒", tone:"good", text:"Certo! Usa as ferramentas da app e protege o teu espaço."}},
+          {t:"Mudar de grupo e esperar que passe.", note:"Pode continuar.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"🌀", tone:"bad", text:"Mudar não resolve. Denunciar e bloquear são importantes."}},
+          {t:"Dar a password a um amigo para ele ‘resolver’.", note:"Risco extra.",
+           delta:{good:-1, help:0, risk:3}, fb:{icon:"🔑", tone:"bad", text:"Nunca partilhes passwords. Pede ajuda a um adulto."}}
+        ],
+        hint:"Bloqueio e denúncia e privacidade ajudam mesmo."
+      },
+      {
+        title:"Capítulo 5: Prints e privacidade",
+        missionText:"🧾 Prints podem ser prova, mas não são para espalhar.",
+        chat:[
+          {who:"Colega", type:"them", text:"Faz print e manda para toda a gente!"},
+          {who:"Inês", type:"them", text:"Se calhar isso piora…"}
+        ],
+        question:"O que fazer com os prints?",
+        choices:[
+          {t:"Guardar como prova e mostrar apenas a um adulto/professor, se necessário.", note:"Prova com responsabilidade.",
+           delta:{good:2, help:1, risk:0}, fb:{icon:"✅", tone:"good", text:"Isso! Provas servem para resolver, não para humilhar."}},
+          {t:"Mandar para outros grupos ‘para avisar’.", note:"Espalha o dano.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"⚠️", tone:"bad", text:"Mesmo ‘para avisar’, pode aumentar a exposição da vítima."}},
+          {t:"Publicar nas stories para envergonhar.", note:"Vingança = risco.",
+           delta:{good:-2, help:0, risk:4}, fb:{icon:"⛔", tone:"bad", text:"Isso é perigoso e pode tornar-te parte do problema."}}
+        ],
+        hint:"Provas: guarda. Exposição: evita."
+      },
+      {
+        title:"Capítulo 6: Mensagens anónimas",
+        missionText:"🕵️ Mensagens anónimas assustam. Plano: prova, bloqueio, denúncia e adulto.",
+        chat:[
+          {who:"Anónimo", type:"bad", text:"Se contares a alguém, vais ver…"},
+          {who:"Tomás", type:"me", text:"Estou a ficar com medo."}
+        ],
+        question:"Qual é a melhor atitude?",
+        choices:[
+          {t:"Guardar provas, bloquear/denunciar e falar com um adulto imediatamente.", note:"Segurança primeiro.",
+           delta:{good:2, help:2, risk:0}, fb:{icon:"🛡️", tone:"good", text:"Correto. Ameaças devem ser tratadas com um adulto."}},
+          {t:"Responder para tentar ‘resolver’ com a pessoa.", note:"Pode piorar.",
+           delta:{good:0, help:0, risk:3}, fb:{icon:"😬", tone:"bad", text:"Responder pode aumentar o perigo. Protege-te e pede ajuda."}},
+          {t:"Apagar tudo e fingir que não aconteceu.", note:"Fica sem provas.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"🧹", tone:"bad", text:"Apagar tira provas. Primeiro guarda e depois pede ajuda."}}
+        ],
+        hint:"Se há ameaça, fala com um adulto já."
+      }
+    ];
+
+    // 3.º ciclo — mais complexo
+    const missionsC3 = [
+      {
+        title:"Missão 1: Consentimento e partilha",
+        missionText:"📌 Partilhar sem consentimento pode causar danos sérios e ter consequências.",
+        chat:[
+          {who:"Grupo", type:"them", text:"Envia o print para aqui, ninguém vai saber."},
+          {who:"Tu", type:"me", text:"Mas a conversa é privada…"}
+        ],
+        question:"Qual é a melhor decisão?",
+        choices:[
+          {t:"Recusar, explicar que é privado e sugerir resolver com calma e com apoio adulto se necessário.", note:"Protege pessoas.",
+           delta:{good:2, help:2, risk:0}, fb:{icon:"🛡️", tone:"good", text:"Boa. Privacidade e respeito primeiro."}},
+          {t:"Enviar, mas dizer para não espalharem.", note:"Perdes controlo.",
+           delta:{good:0, help:0, risk:3}, fb:{icon:"⚠️", tone:"bad", text:"Mesmo com ‘não espalhem’, o controlo desaparece."}},
+          {t:"Enviar e ainda adicionar comentários a gozar.", note:"Humilhação.",
+           delta:{good:-2, help:0, risk:4}, fb:{icon:"⛔", tone:"bad", text:"Isso torna-te parte do problema e aumenta o dano."}}
+        ],
+        hint:"Se é privado, fica privado."
+      },
+      {
+        title:"Missão 2: Conta falsa",
+        missionText:"🕵️ Contas falsas são usadas para provocar, enganar e intimidar.",
+        chat:[
+          {who:"Conta suspeita", type:"bad", text:"Se não fizeres o que eu digo, exponho-te."},
+          {who:"Tu", type:"me", text:"Isto parece chantagem…"}
+        ],
+        question:"O que é mais seguro fazer?",
+        choices:[
+          {t:"Guardar provas, bloquear, denunciar e falar com um adulto de confiança rapidamente.", note:"Plano seguro.",
+           delta:{good:2, help:2, risk:0}, fb:{icon:"📸", tone:"good", text:"Certo. Chantagem é assunto sério: provas e ajuda já."}},
+          {t:"Negociar com a pessoa para ‘resolver’ sozinho.", note:"Arriscado.",
+           delta:{good:0, help:0, risk:3}, fb:{icon:"😬", tone:"bad", text:"Negociar com chantagistas costuma piorar. Procura apoio."}},
+          {t:"Expor a conta nas redes para ‘dar o troco’.", note:"Pode escalar.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"🔥", tone:"bad", text:"Entende-se, mas o objetivo é parar com segurança: denuncia."}}
+        ],
+        hint:"Provas e denúncia e apoio adulto."
+      },
+      {
+        title:"Missão 3: Pressão de grupo",
+        missionText:"👥 Pressão de grupo existe. Ter limites é maturidade digital.",
+        chat:[
+          {who:"Amigo", type:"them", text:"Se não comentares a gozar, és fraco."},
+          {who:"Tu", type:"me", text:"Não quero magoar ninguém."}
+        ],
+        question:"Que resposta te protege e protege os outros?",
+        choices:[
+          {t:"Dizer “não alinhar nisso” e sugerir parar, apoiar a pessoa visada e afastar-se do grupo se preciso.", note:"Limites claros.",
+           delta:{good:2, help:2, risk:0}, fb:{icon:"✅", tone:"good", text:"Excelente. Ser firme é força, não fraqueza."}},
+          {t:"Comentar a gozar para não seres excluído.", note:"Alimenta o ataque.",
+           delta:{good:0, help:0, risk:3}, fb:{icon:"⚠️", tone:"bad", text:"Isso reforça o bullying. A curto prazo “encaixa”, a longo prazo magoa."}},
+          {t:"Fazer ‘like’ e ficar calado.", note:"Também conta.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"😶", tone:"bad", text:"Likes e risos dão apoio ao agressor. Melhor é não alinhar."}}
+        ],
+        hint:"Limites + apoio = postura segura."
+      },
+      {
+        title:"Missão 4: Conteúdo íntimo sem consentimento",
+        missionText:"🚫 Partilhar conteúdo íntimo de alguém sem consentimento é grave. O foco é proteger a vítima.",
+        chat:[
+          {who:"Grupo", type:"them", text:"Está a circular uma foto íntima de alguém…"},
+          {who:"Tu", type:"me", text:"Isto pode destruir a vida da pessoa."}
+        ],
+        question:"Qual é o melhor passo imediato?",
+        choices:[
+          {t:"Não partilhar, denunciar, apoiar a vítima e envolver um adulto/coordenação da escola.", note:"Proteção.",
+           delta:{good:2, help:2, risk:0}, fb:{icon:"🛡️", tone:"good", text:"Certo. A prioridade é parar a circulação e proteger a pessoa."}},
+          {t:"Guardar e mostrar aos amigos para “verem o que é”.", note:"Espalha dano.",
+           delta:{good:0, help:0, risk:4}, fb:{icon:"⛔", tone:"bad", text:"Mesmo só ‘para ver’, isso aumenta a circulação e o dano."}},
+          {t:"Partilhar para ‘alertar’ toda a gente.", note:"Efeito oposto.",
+           delta:{good:0, help:0, risk:3}, fb:{icon:"📢", tone:"bad", text:"Alertar partilhando espalha mais. Melhor é denunciar."}}
+        ],
+        hint:"Nunca partilhar. Denunciar e apoiar e pedir ajuda."
+      },
+      {
+        title:"Missão 5: Reparar o erro",
+        missionText:"🧠 Errar acontece. Responsabilidade é reparar e mudar.",
+        chat:[
+          {who:"Tu", type:"me", text:"Eu partilhei um comentário que magoou alguém."},
+          {who:"Colega", type:"them", text:"Isso doeu."}
+        ],
+        question:"O que é responsabilização real?",
+        choices:[
+          {t:"Pedir desculpa, apagar, parar, apoiar a pessoa e comprometer-se a não repetir.", note:"Reparação.",
+           delta:{good:2, help:2, risk:0}, fb:{icon:"✅", tone:"good", text:"Muito bem. Reparar é ação, não só palavras."}},
+          {t:"Dizer “foi só humor” e seguir.", note:"Minimiza o dano.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"😬", tone:"bad", text:"Se magoa, não é humor. É preciso reparar."}},
+          {t:"Apagar e fingir que não aconteceu.", note:"Falta de responsabilidade.",
+           delta:{good:0, help:0, risk:2}, fb:{icon:"🧹", tone:"bad", text:"Apagar ajuda, mas é preciso reconhecer e reparar com a pessoa."}}
+        ],
+        hint:"Responsabilidade = reconhecer, reparar e mudar."
+      }
+    ];
+
+    const missionsByCycle = {
+      1: missionsC1,
+      2: missionsC2,
+      3: missionsC3
+    };
+
+    const cycleMeta = {
+      1: { label:"1.º ciclo", subtitle:"Decide bem em situações simples e aprende regras de ouro online", icon:"🧒" },
+      2: { label:"2.º ciclo", subtitle:"Treina atitudes seguras em situações de ciberbullying e privacidade", icon:"🧑‍🎓" },
+      3: { label:"3.º ciclo", subtitle:"Decisões mais complexas: pressão de grupo, partilhas e segurança digital", icon:"🧠" }
+    };
+
+    // ============================================================
+    // Estado do jogo
+    // ============================================================
+    let game = [];
+    const state = {
+      cycle: null,
+      i: 0,
+      answered: false,
+      good: 0,
+      help: 0,
+      risk: 0,
+      streak: 0
+    };
+
+    function buildGameForCycle(cycle){
+      const base = missionsByCycle[cycle] || missionsC2;
+      game = base.map(m => ({
+        ...m,
+        choices: shuffle(m.choices.map(c => ({...c})))
+      }));
+    }
+
+    // ============================================================
+    // Elementos
+    // ============================================================
+    const robotSvg = document.getElementById("robotSvg");
+
+    const subtitleEl = document.getElementById("subtitle");
+    const cycleTagEl = document.getElementById("cycleTag");
+    const levelTitleEl = document.getElementById("levelTitle");
+    const levelTagEl = document.getElementById("levelTag");
+    const missionTextEl = document.getElementById("missionText");
+
+    const chatEl = document.getElementById("chat");
+    const questionTextEl = document.getElementById("questionText");
+    const choicesEl = document.getElementById("choices");
+
+    const fbEl = document.getElementById("feedback");
+    const fbIconEl = document.getElementById("fbIcon");
+    const fbTextEl = document.getElementById("fbText");
+    const fbFillEl = document.getElementById("fbFill");
+
+    const nextBtn = document.getElementById("nextBtn");
+    const hintBtn = document.getElementById("hintBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const resultsBtn = document.getElementById("resultsBtn");
+    const cycleBtn = document.getElementById("cycleBtn");
+
+    const soundBtn = document.getElementById("soundBtn");
+    const soundStateEl = document.getElementById("soundState");
+
+    const sGoodEl = document.getElementById("sGood");
+    const sHelpEl = document.getElementById("sHelp");
+    const sRiskEl = document.getElementById("sRisk");
+    const sStreakEl = document.getElementById("sStreak");
+
+    const progressFillEl = document.getElementById("progressFill");
+    const energyFillEl = document.getElementById("energyFill");
+
+    const cycleModal = document.getElementById("cycleModal");
+    const closeCycleModalBtn = document.getElementById("closeCycleModalBtn");
+    const startBtn = document.getElementById("startBtn");
+
+    const resultsModal = document.getElementById("resultsModal");
+    const closeResultsBtn = document.getElementById("closeResultsBtn");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+
+    const mGoodEl = document.getElementById("mGood");
+    const mHelpEl = document.getElementById("mHelp");
+    const mRiskEl = document.getElementById("mRisk");
+    const mBadgeEl = document.getElementById("mBadge");
+
+    const confetti = document.getElementById("confetti");
+
+    // ============================================================
+    // HUD + feedback
+    // ============================================================
+    function updateHud(){
+      sGoodEl.textContent = state.good;
+      sHelpEl.textContent = state.help;
+      sRiskEl.textContent = state.risk;
+      sStreakEl.textContent = state.streak;
+
+      const prog = (state.i / Math.max(1, game.length)) * 100;
+      progressFillEl.style.width = prog + "%";
+
+      // energia baseada na streak (0..5)
+      const energy = clamp(20 + state.streak * 16, 20, 100);
+      energyFillEl.style.width = energy + "%";
+    }
+
+    function showFeedback(kind, icon, text){
+      fbEl.classList.add("show");
+      fbIconEl.textContent = icon;
+      fbTextEl.innerHTML = `<b>${esc(kind)}</b> ${esc(text)}`;
+
+      const pos = (state.good + state.help) * 10 + state.streak * 6;
+      const neg = (state.risk) * 12;
+      fbFillEl.style.width = clamp(40 + pos - neg, 10, 100) + "%";
+    }
+
+    function danceRobot(){
+      robotSvg.classList.remove("dance");
+      void robotSvg.offsetWidth;
+      robotSvg.classList.add("dance");
+    }
+
+    function confettiPop(count=22){
+      confetti.innerHTML = "";
+      confetti.classList.add("show");
+      const colors = ["#38bdf8","#fbbf24","#fb7185","#ff7a1a","#a78bfa","#34d399"];
+      for(let i=0;i<count;i++){
+        const p = document.createElement("div");
+        p.className = "piece";
+        p.style.left = Math.random()*100 + "vw";
+        p.style.background = colors[Math.floor(Math.random()*colors.length)];
+        p.style.animationDuration = (0.9 + Math.random()*0.8) + "s";
+        confetti.appendChild(p);
+      }
+      setTimeout(()=> confetti.classList.remove("show"), 1300);
+    }
+
+    // ============================================================
+    // Render
+    // ============================================================
+    function enableGameButtons(on){
+      hintBtn.disabled = !on;
+      resetBtn.disabled = !on;
+      resultsBtn.disabled = !on;
+    }
+
+    function render(){
+      state.answered = false;
+      nextBtn.disabled = true;
+      fbEl.classList.remove("show");
+      fbFillEl.style.width = "0%";
+
+      const m = game[state.i];
+      levelTitleEl.textContent = m.title;
+      levelTagEl.textContent = `Nível ${state.i + 1} / ${game.length}`;
+      missionTextEl.textContent = m.missionText;
+
+      chatEl.innerHTML = "";
+      m.chat.forEach(msg=>{
+        const div = document.createElement("div");
+        div.className = `bubble ${msg.type === "me" ? "me" : (msg.type === "bad" ? "bad" : "")}`;
+        div.innerHTML = `<span class="who">${esc(msg.who)}</span>${esc(msg.text)}`;
+        chatEl.appendChild(div);
+      });
+
+      questionTextEl.textContent = m.question;
+
+      choicesEl.innerHTML = "";
+      m.choices.forEach((c, idx)=>{
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.innerHTML = `${esc((idx+1)+". "+c.t)}<small>${esc(c.note)}</small>`;
+        b.addEventListener("click", ()=> choose(idx));
+        choicesEl.appendChild(b);
+      });
+
+      updateHud();
+      nextBtn.textContent = (state.i === game.length-1) ? "Ver resultados" : "Próxima pergunta";
+    }
+
+    function choose(idx){
+      if(state.answered) return;
+      state.answered = true;
+
+      const m = game[state.i];
+      const c = m.choices[idx];
+
+      state.good += c.delta.good;
+      state.help += c.delta.help;
+      state.risk += c.delta.risk;
+
+      [...choicesEl.querySelectorAll("button.choice")].forEach((btn)=> btn.disabled = true);
+
+      const ok = (c.fb.tone === "good");
+      if(ok) state.streak += 1;
+      else state.streak = 0;
+
+      showFeedback(ok ? "Boa escolha!" : "Atenção:", c.fb.icon, c.fb.text);
+
+      if(ok){
+        danceRobot();
+        sfxGood();
+        confettiPop(24);
+      }else{
+        sfxBad();
+      }
+
+      updateHud();
+      nextBtn.disabled = false;
+    }
+
+    function hint(){
+      const m = game[state.i];
+      showFeedback("Dica:", "💡", m.hint);
+      sfxClick();
+    }
+
+    function next(){
+      if(!state.answered && state.i < game.length-1) return;
+      if(state.i === game.length - 1){ openResults(); return; }
+      state.i++;
+      render();
+      sfxClick();
+    }
+
+    function reset(){
+      state.i = 0;
+      state.answered = false;
+      state.good = 0;
+      state.help = 0;
+      state.risk = 0;
+      state.streak = 0;
+      buildGameForCycle(state.cycle);
+      render();
+      sfxClick();
+    }
+
+    // ============================================================
+    // Resultados
+    // ============================================================
+    function badgeFromScore(total){
+      // Ajuste: como os ciclos têm nº de níveis diferentes, normaliza por "tamanho"
+      const size = Math.max(1, game.length);
+      const norm = total / size;
+
+      if(norm >= 3.6) return "🏆";
+      if(norm >= 2.8) return "🥇";
+      if(norm >= 2.0) return "🥈";
+      if(norm >= 1.2) return "🥉";
+      return "🛡️";
+    }
+
+    function openResults(){
+      mGoodEl.textContent = state.good;
+      mHelpEl.textContent = state.help;
+      mRiskEl.textContent = state.risk;
+
+      const total = (state.good + state.help) - state.risk;
+      mBadgeEl.textContent = badgeFromScore(total);
+
+      resultsModal.classList.add("show");
+      resultsModal.setAttribute("aria-hidden","false");
+      sfxClick();
+    }
+
+    function closeResults(){
+      resultsModal.classList.remove("show");
+      resultsModal.setAttribute("aria-hidden","true");
+      sfxClick();
+    }
+
+    // ============================================================
+    // Ciclo
+    // ============================================================
+    let pendingCycle = 2;
+
+    function openCycleModal(){
+      cycleModal.classList.add("show");
+      cycleModal.setAttribute("aria-hidden","false");
+      sfxClick();
+    }
+
+    function closeCycleModal(){
+      cycleModal.classList.remove("show");
+      cycleModal.setAttribute("aria-hidden","true");
+      sfxClick();
+    }
+
+    function applyCycle(cycle){
+      state.cycle = cycle;
+      pendingCycle = cycle;
+
+      const meta = cycleMeta[cycle] || cycleMeta[2];
+      subtitleEl.textContent = `${meta.subtitle} (${meta.label})`;
+      cycleTagEl.textContent = `Ciclo: ${meta.label} ${meta.icon}`;
+
+      buildGameForCycle(cycle);
+
+      // reset suave
+      state.i = 0;
+      state.answered = false;
+      state.good = 0;
+      state.help = 0;
+      state.risk = 0;
+      state.streak = 0;
+
+      enableGameButtons(true);
+      render();
+    }
+
+    // ============================================================
+    // Som
+    // ============================================================
+    function toggleSound(){
+      soundOn = !soundOn;
+      soundStateEl.textContent = soundOn ? "Ligado" : "Desligado";
+      sfxClick();
+    }
+
+    // ============================================================
+    // Eventos
+    // ============================================================
+    nextBtn.addEventListener("click", next);
+    hintBtn.addEventListener("click", hint);
+    resetBtn.addEventListener("click", reset);
+    resultsBtn.addEventListener("click", openResults);
+    soundBtn.addEventListener("click", toggleSound);
+
+    cycleBtn.addEventListener("click", openCycleModal);
+
+    closeCycleModalBtn.addEventListener("click", closeCycleModal);
+    startBtn.addEventListener("click", ()=>{ applyCycle(pendingCycle); closeCycleModal(); });
+
+    // selecionar ciclo no modal
+    [...document.querySelectorAll(".cycleBtn")].forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        pendingCycle = Number(btn.dataset.cycle) || 2;
+        sfxClick();
+        // feedback visual rápido
+        [...document.querySelectorAll(".cycleBtn")].forEach(b=> b.style.borderColor = "rgba(255,255,255,.18)");
+        btn.style.borderColor = "rgba(56,189,248,.55)";
+      });
+    });
+
+    closeResultsBtn.addEventListener("click", closeResults);
+    playAgainBtn.addEventListener("click", ()=>{ closeResults(); reset(); });
+
+    // fechar modais ao clicar fora
+    cycleModal.addEventListener("click", (e)=>{ if(e.target === cycleModal) closeCycleModal(); });
+    resultsModal.addEventListener("click", (e)=>{ if(e.target === resultsModal) closeResults(); });
+
+    // atalhos
+    window.addEventListener("keydown", (e)=>{
+      const k = e.key.toLowerCase();
+
+      const anyModalOpen =
+        cycleModal.classList.contains("show") ||
+        resultsModal.classList.contains("show");
+
+      if(anyModalOpen){
+        if(k === "escape"){
+          if(resultsModal.classList.contains("show")) closeResults();
+          if(cycleModal.classList.contains("show")) closeCycleModal();
+        }
+        return;
+      }
+
+      if(k === "n") { if(!nextBtn.disabled) next(); }
+      if(["1","2","3"].includes(e.key)){
+        const i = Number(e.key)-1;
+        const btns = [...choicesEl.querySelectorAll("button.choice")];
+        if(btns[i] && !btns[i].disabled) btns[i].click();
+      }
+      if(k === "escape"){ fbEl.classList.remove("show"); }
+    });
+
+    // desbloquear áudio no primeiro gesto
+    window.addEventListener("pointerdown", () => { if(soundOn) ensureAudio(); }, {once:true});
+
+    // Estado inicial: abre modal, deixa ciclo por defeito = 2
+    pendingCycle = 2;
+    // deixa o jogo “desligado” até escolher ciclo
+    enableGameButtons(false);
+    questionTextEl.textContent = "Escolhe o ciclo para começares";
+    choicesEl.innerHTML = "";
+    chatEl.innerHTML = "";
+    nextBtn.disabled = true;
+
+  </script>
+</body>
+</html>
